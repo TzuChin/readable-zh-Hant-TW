@@ -12,6 +12,7 @@
   2. ~/.claude/readable-zh-hant-tw/core.md            共用的寫法規則，~/.claude/CLAUDE.md 用 @ 匯入。
                                                  subagent 和寫文件時也讀得到
   3. ~/.claude/readable-zh-hant-tw/hooks/             PostToolUse hook 檢查寫進檔案的中文文件
+                                                 UserPromptSubmit hook 每次送出訊息時附上簡短提醒
   4. ~/.claude/settings.json                     outputStyle、hooks、skillOverrides（全域套用後，
                                                  這個 skill 不再讓模型自己叫出來，免得規則重複）
 改動前的檔案備份在 ~/.claude/backups/readable-zh-hant-tw/<時間>/。
@@ -38,7 +39,9 @@ MANIFEST = BASE / "install.json"
 BLOCK_START, BLOCK_END = f"<!-- {NAME} -->", f"<!-- /{NAME} -->"
 CORE_REF = f"~/.claude/{NAME}/core.md" if CLAUDE == HOME / ".claude" else f"{CLAUDE}/{NAME}/core.md"
 IMPORT_BLOCK = f"{BLOCK_START}\n@{CORE_REF}\n{BLOCK_END}\n"
-HOOK_FILES = ("check_style.py", "doc_check_hook.py", "TWPhrases.txt", "TWPhrases.LICENSE")
+# Windows 的官方 Python 常常只有 python，沒有 python3
+PY = "python3" if shutil.which("python3") else "python"
+HOOK_FILES = ("check_style.py", "doc_check_hook.py", "prompt_reminder_hook.py", "TWPhrases.txt", "TWPhrases.LICENSE")
 OLD_NAME = "readable-zh-tw"   # 改名前的名稱，裝新版時連同它的全域套用一起移除
 LEGACY = (CLAUDE / "hooks" / NAME, CLAUDE / "skills" / f"{NAME}-doc",   # 舊版裝過的位置
           CLAUDE / OLD_NAME, CLAUDE / "output-styles" / f"{OLD_NAME}.md", CLAUDE / "hooks" / OLD_NAME,
@@ -56,7 +59,7 @@ def backup(p: Path):
     if not p.exists():
         return
     dest = BACKUP / (p.relative_to(HOME) if p.is_relative_to(HOME) else p.relative_to(p.anchor))
-    if DRY:
+    if DRY or dest.exists():   # 同一次執行只留第一份，才不會被改過的版本蓋掉
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     if p.is_dir():
@@ -164,6 +167,7 @@ def status():
         "output_style": style_on,
         "claude_md_import": md_on,
         "doc_hook": "doc_check_hook.py" in hooks,
+        "prompt_hook": "prompt_reminder_hook.py" in hooks,
     }, ensure_ascii=False))
 
 
@@ -202,7 +206,8 @@ def install():
     prev_style = data.get("outputStyle")
     if prev_style == OLD_NAME:
         prev_style = old_previous_style()
-    if MANIFEST.exists():
+    # 重裝時才沿用上次記下的值；使用者裝完後自己換成別的 style，就記現在這個
+    if MANIFEST.exists() and data.get("outputStyle") in (NAME, OLD_NAME):
         prev_style = json.loads(MANIFEST.read_text(encoding="utf-8")).get("previous_output_style", prev_style)
 
     say(f"寫入 {STYLE_DST}")
@@ -230,7 +235,9 @@ def install():
     if "--no-hooks" not in sys.argv:
         hooks = data.setdefault("hooks", {})
         hooks.setdefault("PostToolUse", []).append({"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{
-            "type": "command", "command": f"python3 -I {BASE}/hooks/doc_check_hook.py", "timeout": 10}]})
+            "type": "command", "command": f"{PY} -I {BASE}/hooks/doc_check_hook.py", "timeout": 10}]})
+        hooks.setdefault("UserPromptSubmit", []).append({"hooks": [{
+            "type": "command", "command": f"{PY} -I {BASE}/hooks/prompt_reminder_hook.py", "timeout": 10}]})
     data.setdefault("skillOverrides", {})[NAME] = "user-invocable-only"
     say(f"更新 {SETTINGS}：outputStyle、hooks、skillOverrides")
     save_settings(data)

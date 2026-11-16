@@ -19,7 +19,8 @@ npx skills add TzuChin/readable-zh-Hant-TW
 3. 同一個東西從頭到尾用同一個名稱。例如前面叫「訂單服務」，後面不會改叫 `OrderService` 或「下單模組」。
 4. 不寫 AI 常見的寫法，例如「好問題！」、破折號、「不是 X 而是 Y」、「以下是…」。
 5. 自己能做完的事直接做完，不丟回給你。
-6. 回覆要短：一般問題 5 句、150 字內，不複述問題，不補沒被問的背景。
+6. 回覆預設要短：答案、要做的事和必要的原因，通常 3 到 6 句或一個短清單；不複述問題，不補沒被問的背景和選項。
+7. 你說「看不懂」時，重講一次，最後問你要更詳細，還是用圖解看。圖解畫實際的元件和流程，不用比喻；能顯示 HTML 的工具會畫成有配色的 SVG 圖，也可以選顯示在對話裡或做成 artifact。
 
 完整規則見 [SKILL.md](skills/readable-zh-hant-tw/SKILL.md)。
 
@@ -37,11 +38,13 @@ npx skills add TzuChin/readable-zh-Hant-TW
 
 ## 自動檢查的 hook
 
-全域套用時會一起裝一個 hook，在 Claude Code 裡自動跑 Python 程式。它只檢查 Claude 寫出來的中文，不會連網路，也不會刪檔或改設定：
+全域套用時會一起裝兩個 hook，在 Claude Code 裡自動跑 Python 程式。它們不會連網路，也不會刪檔或改設定：
+
+回覆前提醒：你每次送出訊息時，附一段簡短提醒給 Claude，列出最常沒做到的幾條規則。提醒只給 Claude 看，不會出現在對話畫面上。
 
 文件檢查：Claude 寫完或改完 `.md`、`.mdx`、`.markdown`、`.txt` 這類有中文的檔案，就檢查整份檔案。抓到同樣的問題會附上行號請 Claude 修，不會擋住 Claude 繼續做事。
 
-要關掉這個 hook，在 `~/.claude/settings.json` 加上這段，再開新的對話：
+要關掉這兩個 hook，在 `~/.claude/settings.json` 加上這段，再開新的對話：
 
 ```json
 { "env": { "READABLE_ZH_HANT_TW_HOOK": "off" } }

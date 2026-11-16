@@ -46,7 +46,7 @@ def main():
 
 def report_for(path):
     """有 hard 級問題就回傳要給 Claude 的說明，沒有就回傳空字串。"""
-    if not path.lower().endswith(EXTS) or any(s in path for s in SKIP_DIRS):
+    if not path.lower().endswith(EXTS) or any(s in path.replace("\\", "/") for s in SKIP_DIRS):   # Windows 路徑用反斜線
         return ""
     try:
         with open(path, encoding="utf-8") as fh:

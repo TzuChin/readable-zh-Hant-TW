@@ -34,7 +34,7 @@ SIMP = set(
 )
 
 # 中國用語（繁體字形）
-PRC_HARD = ["視頻", "軟件", "信息", "默認", "兼容", "屏幕", "文件夾", "質量", "渠道",
+PRC_HARD = ["視頻", "軟件", "信息", "默認", "兼容", "屏幕", "文件夾", "渠道",
             "網絡", "內存", "硬盤", "打印", "鼠標", "服務器", "字符", "激活", "牛逼", "搞定了",
             "密鑰", "隊列", "緩存", "線程", "字符串", "數組", "端口", "存儲", "註銷", "中間件", "鏈接", "縮進",
             "嵌套", "分佈式", "用戶名", "死機", "縮略圖", "界面"]
@@ -47,14 +47,16 @@ PRC_SOFT = ["優化", "數據", "智能", "調用", "代碼",   # 「錯誤代�
 # 2026-10 用 3,228 則台灣使用者自己寫的訊息量過：有人用過的詞放進 PRC_SKIP，不檢查。
 PRC_SKIP = set("保存 像素 優先級 全局 分區 前綴 參數 在線 外鍵 字體 對話框 導入 引導程序 拋出 接口 文件 映射 查找 查看 "
                "權限 狀態欄 登錄 發佈 發送 算法 綁定 網卡 腳本 自行車 視圖 設備 設置 調度 連接 重裝 重載 鏡像 項目 類型 顯存 "
-               "點擊 實時 免提 顯卡 任務欄 算子 命名空間 窗口".split())
+               "點擊 實時 免提 顯卡 任務欄 算子 命名空間 窗口 質量".split())
 PRC_TW = {}   # 中國用語 → 台灣用語，報告時附在後面
+TW_OK = set()   # 比對中國用語前先蓋掉的台灣寫法
 try:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "TWPhrases.txt"), encoding="utf-8") as _f:
         for _line in _f:
             _k, _, _v = _line.rstrip("\n").partition("\t")
             if _v and not _line.startswith("#") and _k not in _v.split() and _k not in PRC_SKIP:
                 PRC_TW[_k] = _v.split()[0]
+                TW_OK.update(v for v in _v.split() if _k in v)   # 台灣寫法本身含中國用語，例如「虛擬機器」含「虛擬機」
 except OSError:
     pass
 PRC_TW["死機"] = "當機"   # OpenCC 給「宕機」，台灣一般說「當機」
@@ -62,6 +64,24 @@ _listed = set(PRC_HARD) | set(PRC_SOFT)
 PRC_HARD += [k for k in PRC_TW if k not in _listed and len(k) >= 3]
 PRC_SOFT += [k for k in PRC_TW if k not in _listed and len(k) == 2]
 
+# 一詞多義：台灣也用這些詞，但義項不同，只能看語境判斷，所以只報告（soft）。提示文字是本專案自己寫的。
+POLYSEMY = {
+    "質量": "指 quality 時改「品質」；物理的 mass 才是「質量」",
+    "並行": "指 parallel 時改「平行」；concurrency 才是「並行」",
+    "進程": "指作業系統 process 時改「行程」；指進度才是「進程」",
+    "渲染": "指 rendering 時改「算繪」；誇大才是「渲染」",
+    "遍歷": "指 traverse 時改「走訪」",
+    "對齊": "指開會同步時改「同步」「取得共識」；排版對齊不用改",
+    "項目": "指 project 時改「專案」；清單的 item 才是「項目」",
+    "文件": "指 file 時改「檔案」；document 才是「文件」",
+    "水平": "指標準、程度時改「水準」；horizontal 才是「水平」",
+    "落地": "改「實作」「上線」",
+    "復盤": "改「檢討」「回顧」",
+    "沉澱": "指抽象的累積時改「累積」「整理留存」",
+    "顆粒度": "改「細緻程度」（granularity 可寫「粒度」）",
+    "賽道": "改「領域」「市場」",
+    "頭部": "指領先者時改「龍頭」「頂尖」",
+}
 JARGON = ["賦能", "閉環", "抓手", "底層邏輯"]
 FLATTER = ["好問題", "希望這對你有幫助", "希望這對您有幫助", "如有其他問題", "歡迎隨時", "很高興能"]
 # 「你說得對」多半出現在被糾正後承認錯誤，不收
@@ -171,6 +191,8 @@ def check(raw):
 
     # 中國用語：長的詞先比對，比對到的位置蓋掉，「字符串」就不會再算一次「字符」
     prc_text, prc = text, {}
+    for w in sorted(TW_OK, key=len, reverse=True):
+        prc_text = prc_text.replace(w, "\u3000" * len(w))
     for w in sorted(set(PRC_HARD) | set(PRC_SOFT), key=len, reverse=True):
         if w in prc_text:
             prc[w] = lines_of(prc_text, w)
@@ -256,6 +278,12 @@ def check(raw):
         hits(words, pool)
         if pool:
             soft[label] = pool
+    pool = {}
+    for w, hint in POLYSEMY.items():
+        for ln in lines_of(text, w):
+            pool.setdefault(f"{w}（{hint}）", []).append(ln)
+    if pool:
+        soft["一詞多義（看語境）"] = pool
     chinglish = [text.count("\n", 0, m.start()) + 1 for m in CHINGLISH.finditer(text)]
     if chinglish:
         soft["晶晶體"] = chinglish[:8]
