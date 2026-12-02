@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="730" viewBox="0 0 1000 730" font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+    <style>
+      .box { fill:#ffffff; stroke:#888; stroke-width:1.5; }
+      .bad { fill:#fdecea; stroke:#d93025; stroke-width:2; }
+      .good { fill:#e6f4ea; stroke:#188038; stroke-width:2; }
+      .t { font-size:16px; fill:#222; text-anchor:middle; }
+      .s { font-size:14px; fill:#555; text-anchor:middle; }
+      .h { font-size:18px; font-weight:bold; fill:#222; }
+      .line { stroke:#555; stroke-width:1.8; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1000" height="730" fill="#fafafa"/>
+  <text x="500" y="36" class="t" font-size="22" font-weight="bold">access token 過期時發生什麼事</text>
+
+  <!-- 問題一 -->
+  <rect x="20" y="60" width="960" height="170" rx="12" fill="#fff7f6" stroke="#f3c7c2"/>
+  <text x="40" y="92" class="h">問題一：過期後沒有自動換新，使用者直接被登出</text>
+
+  <rect x="40" y="115" width="200" height="80" rx="10" class="box"/>
+  <text x="140" y="150" class="t">前端送出請求</text>
+  <text x="140" y="172" class="s">帶著 access token</text>
+
+  <rect x="280" y="115" width="200" height="80" rx="10" class="box"/>
+  <text x="380" y="150" class="t">伺服器回 401</text>
+  <text x="380" y="172" class="s">access token 過期</text>
+
+  <rect x="520" y="115" width="200" height="80" rx="10" class="box"/>
+  <text x="620" y="150" class="t">axios interceptor</text>
+  <text x="620" y="172" class="s">沒有重送請求</text>
+
+  <rect x="760" y="115" width="200" height="80" rx="10" class="bad"/>
+  <text x="860" y="161" class="t" fill="#d93025" font-weight="bold">使用者被登出</text>
+
+  <line x1="240" y1="155" x2="278" y2="155" class="line"/>
+  <line x1="480" y1="155" x2="518" y2="155" class="line"/>
+  <line x1="720" y1="155" x2="758" y2="155" class="line"/>
+
+  <!-- 問題二 -->
+  <rect x="20" y="250" width="960" height="200" rx="12" fill="#fff7f6" stroke="#f3c7c2"/>
+  <text x="40" y="282" class="h">問題二：好幾個請求同時收到 401（race condition）</text>
+
+  <rect x="40" y="300" width="200" height="40" rx="8" class="box"/>
+  <text x="140" y="326" class="t">請求 A 收到 401</text>
+  <rect x="40" y="350" width="200" height="40" rx="8" class="box"/>
+  <text x="140" y="376" class="t">請求 B 收到 401</text>
+  <rect x="40" y="400" width="200" height="40" rx="8" class="box"/>
+  <text x="140" y="426" class="t">請求 C 收到 401</text>
+
+  <rect x="520" y="330" width="220" height="80" rx="10" class="bad"/>
+  <text x="630" y="364" class="t">/auth/refresh</text>
+  <text x="630" y="388" class="t" fill="#d93025" font-weight="bold">被呼叫 3 次</text>
+
+  <line x1="240" y1="320" x2="518" y2="350" class="line"/>
+  <line x1="240" y1="370" x2="518" y2="370" class="line"/>
+  <line x1="240" y1="420" x2="518" y2="390" class="line"/>
+
+  <text x="760" y="366" font-size="14" fill="#555">每個請求各自去換新憑證，</text>
+  <text x="760" y="388" font-size="14" fill="#555">同一件事重複做了 3 次</text>
+
+  <!-- 建議改法 -->
+  <rect x="20" y="470" width="960" height="240" rx="12" fill="#f3faf5" stroke="#bfe3c9"/>
+  <text x="40" y="502" class="h">建議改法：收到 401 先排隊，只換一次，再全部重送</text>
+
+  <rect x="40" y="525" width="165" height="90" rx="10" class="box"/>
+  <text x="122" y="564" class="t">請求 A、B、C</text>
+  <text x="122" y="588" class="s">收到 401</text>
+
+  <rect x="227" y="525" width="165" height="90" rx="10" class="box"/>
+  <text x="309" y="564" class="t">排進 queue</text>
+  <text x="309" y="588" class="s">（排隊等待）</text>
+
+  <rect x="414" y="525" width="165" height="90" rx="10" class="box"/>
+  <text x="496" y="564" class="t">只呼叫一次</text>
+  <text x="496" y="588" class="s">/auth/refresh</text>
+
+  <rect x="601" y="525" width="165" height="90" rx="10" class="box"/>
+  <text x="683" y="564" class="t">拿到新的</text>
+  <text x="683" y="588" class="s">access token</text>
+
+  <rect x="788" y="525" width="165" height="90" rx="10" class="good"/>
+  <text x="870" y="564" class="t" fill="#188038" font-weight="bold">排隊的請求</text>
+  <text x="870" y="588" class="t" fill="#188038" font-weight="bold">全部重送</text>
+
+  <line x1="205" y1="570" x2="225" y2="570" class="line"/>
+  <line x1="392" y1="570" x2="412" y2="570" class="line"/>
+  <line x1="579" y1="570" x2="599" y2="570" class="line"/>
+  <line x1="766" y1="570" x2="786" y2="570" class="line"/>
+
+  <text x="40" y="655" font-size="14" fill="#555">/auth/refresh 用存在 Redis 的 refresh token 換新的 access token。</text>
+  <text x="40" y="680" font-size="14" fill="#555">refresh token 設了 TTL（到期時間）。</text>
+</svg>

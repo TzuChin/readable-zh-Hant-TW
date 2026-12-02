@@ -116,7 +116,7 @@ def as_section(path: Path, **replace):
 
 
 def build_rules():
-    """從 SKILL.md 和 references 組出全域套用用的 output style 和 core.md，規則只維護 SKILL.md 一份。
+    """從 SKILL.md 和 references 組出全域套用用的 output style 和 core.md。規則主要維護 SKILL.md，只在全域套用時用到的放 assets/global-extras.md。
 
     core.md（CLAUDE.md 匯入，subagent 和寫文件也讀得到）：開頭、Language、Scope、Writing style、校稿。
     output style（主對話）：讀者怎麼讀、Rules、看不懂時重講、When to relax、送出前檢查。
@@ -150,7 +150,7 @@ def build_agents_rules():
     style, core = build_rules()
     style = style[style.index("\n---\n", 4) + 5:].lstrip()
     style = re.sub(r"^# Readable Taiwanese Chinese: conversation rules\n\n[^\n]*\n\n", "## Conversation rules\n\n", style)
-    style = re.sub(r"\n*If a hook reports 「風格檢查沒過」[^\n]*", "", style)
+    style = re.sub(r"\n*If the document hook lists problems[^\n]*", "", style)
     core = re.sub(r"^<!--.*?-->\n\n", "", core, flags=re.S)
     core = re.sub(r"Run `python3 -I [^`]*check_style\.py <file>`",
                   "If this skill's `scripts/check_style.py` is available, run `python3 -I <skill folder>/scripts/check_style.py <file>`", core)
