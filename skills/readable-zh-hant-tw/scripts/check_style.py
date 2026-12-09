@@ -6,11 +6,11 @@
 
 分兩級：
   hard  幾乎不會誤判，只有 hard 會讓檢查失敗：簡體字、破折號、中文旁邊的半形標點（, : ; ? !）、中文和半形英數字之間沒空格、箭頭、「不是 X 而是 Y」（含並非、與其說…不如說）、
-        中國用語、黑話、討好語、填充句、自己發明的口語（那一顆）、開頭兩句就在預告（以下是、下面是…）、
+        中國用語、黑話、討好語、填充句、量詞「顆」拿來數伺服器、容器、commit（兩顆 commit、那一顆）、開頭兩句就在預告（以下是、下面是…）、
         「看不到…，下面是通用做法」這種前提接預告（出現在哪一句都算）、
         第一句就在講自己的限制（我沒有 X 的存取權、看不到你的程式碼）、最後一段在提議幫忙（需要的話我可以…、有問題歡迎再問）
   soft  只報告、不擋：空殼詞、AI 高頻詞、句子超過 40 字、一段超過 6 句、emoji、粗體過多、粗體標籤清單（連續三項時改算 hard）、
-        沒有出處的歸因、空泛結尾與誇大、段落中間的宣告句、出貨、最後一段可能在提議幫忙（要不要我、我可以幫你、我再幫你）
+        沒有出處的歸因、空泛結尾與誇大、段落中間的宣告句、出貨、看不出在數什麼的「顆」、最後一段可能在提議幫忙（要不要我、我可以幫你、我再幫你）
         （拿真實 transcript 量過，句長一類會擋下七成回合，誤判太多，只給人工或 eval 參考）
 
 不檢查：code fence、inline code、「」與“”裡的引文、> 開頭的引用、URL、路徑、markdown 表格列、標題。
@@ -89,8 +89,23 @@ FILLER = ["值得注意的是", "這件事的本質是", "在當今快速發展�
 
 HOLLOW = ["進行", "相關", "層面", "基於", "針對", "透過", "其實", "基本上"]   # 「部分」誤判太多，不收
 AI_WORDS = ["此外", "至關重要", "深入探討", "彰顯", "凸顯", "不可或缺", "無縫", "根本性", "結構性"]
-ODD_SLANG = ["那一顆", "這一顆", "一顆 instance", "一顆 server", "一顆伺服器", "一顆機器"]
 ODD_SOFT = ["出貨"]
+# 量詞「顆」：台灣用在小而圓的實物，以及按鈕、核心、晶片這類零件。拿來數伺服器、容器、commit 是工程師之間的口語，讀者要猜。
+# 2026-12 用 10/27 起的對話紀錄量過：16,794 則助理文字裡「顆」出現 465 次（不算核心、CPU、星星），
+# 後面接的名詞前幾名是 commit 104 次、映像 54 次、資料庫（MySQL、DB）23 次、容器 6 次；接按鈕的 20 幾次是正常用法。
+# 原本只抓「那一顆」「這一顆」和四個寫死的詞，「兩顆 commit」「另起一顆 MySQL」都抓不到。
+_W = lambda words: r"(?<![A-Za-z])(?:" + words + r")(?![A-Za-z])"   # noqa: E731  英文詞前後不能再接英文字母，「PR」才不會比對到 product
+KE_OK = (r"按鈕|鈕|按鍵|核心|核|處理器|晶片|硬碟|電池|燈泡|燈|星(?!期)|球|螺絲|鏡頭|衛星|微粒|粒子|種子|子彈|炸彈|藥|蛋|牙|石頭|豆|糖|珠|鑽|蘋果|水果|愛心|"
+         + _W("v?CPUs?|GPUs?|SSD|HDD|LED"))
+KE_TAI = r"伺服器|主機|機器|虛擬機器?|電腦|" + _W("servers?|instances?|VMs?|nodes?")   # 這些改「台」
+KE_GE = (r"映像檔?|鏡像|容器|資料庫|資料表|服務|分支|套件|函式|檔案|程式|腳本|測試|任務|排程|行程|執行緒|節點|叢集|模型|專案|版本|修正|改動|提交|"
+         + _W("commits?|PRs?|MRs?|issues?|branch(?:es)?|tags?|images?|containers?|pods?|DB|databases?|MySQL|MariaDB|PostgreSQL|Postgres|Redis|MongoDB|"
+              "SQLite|services?|APIs?|functions?|bugs?|sessions?|workers?|clusters?|jobs?|repos?|agents?|hooks?|WIP|patch(?:es)?|"
+              "releases?|builds?|pipelines?|runners?|process(?:es)?|threads?|replicas?|shards?"))   # 這些改「個」
+# 「顆」後面 10 個字以內、同一個子句裡最先出現的名詞決定算哪一種：「一顆大的主要按鈕」「一顆專用的 MySQL」「一顆 amd64 映像」
+KE_NEXT = re.compile(r"顆(?!粒)[^，。；：！？、\n（）()]{0,10}?(?:(?P<ok>" + KE_OK + r")|(?P<tai>" + KE_TAI + r")|(?P<ge>" + KE_GE + r"))", re.I)
+KE_ANY = re.compile(r"(?P<this>[這那]一)?顆(?!粒)")
+KE_SOFT_LABEL = "顆（數伺服器改「台」，數容器、commit 改「個」）"
 # 晶晶體：有常用中文說法的英文詞夾在中文句子裡（只報告，不擋）
 CHINGLISH = re.compile(r"[\u4e00-\u9fff]\s*(?:sync|case|confirm|check|follow|share|update|meeting|make sense|cover|handle|support|part|"
                        r"focus|schedule|plan)\s*(?:一下|[\u4e00-\u9fff])", re.I)
@@ -179,6 +194,27 @@ def sent_len(s):
     return cjk + latin
 
 
+def measure_word_ke(text):
+    """量詞「顆」。回傳 (hard, soft)：hard 是 {標籤: [行號]}，soft 是 [行號]。
+    後面接按鈕、核心、晶片這類名詞不算；接伺服器、容器、commit 這類名詞算 hard；
+    「這一顆」「那一顆」後面沒有名詞也算 hard（原本就擋）；其他看不出在數什麼的只提醒。"""
+    hard, soft = {}, []
+    for m in KE_ANY.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        nxt = KE_NEXT.match(text, m.start() + len(m.group("this") or ""))
+        if nxt and nxt.group("ok"):
+            continue
+        if nxt:
+            noun = nxt.group("tai") or nxt.group("ge")
+            gap = " " if noun[0].isascii() else ""
+            hard.setdefault(f"顆{gap}{noun}（改{'台' if nxt.group('tai') else '個'}）", []).append(line)
+        elif m.group("this"):
+            hard.setdefault(m.group("this") + "顆", []).append(line)
+        else:
+            soft.append(line)
+    return hard, soft
+
+
 def check(raw):
     text = clean(raw)
     with_headings = INLINE_CODE.sub("X", CODE_FENCE.sub(keep_lines, strip_frontmatter(raw)))
@@ -252,12 +288,14 @@ def check(raw):
     prc_hits(PRC_HARD, pool)
     if pool:
         hard["中國用語"] = pool
-    for label, words in [("黑話", JARGON), ("討好語", FLATTER), ("填充句", FILLER),
-                         ("自己發明的口語", ODD_SLANG)]:
+    for label, words in [("黑話", JARGON), ("討好語", FLATTER), ("填充句", FILLER)]:
         pool = hard.get(label, {})
         hits(words, pool)
         if pool:
             hard[label] = pool
+    ke_hard, ke_soft = measure_word_ke(text)
+    if ke_hard:
+        hard["量詞"] = ke_hard
 
     paras = [x for x in re.split(r"\n\s*\n", text.strip()) if x.strip()]
     last = paras[-1] if paras else ""
@@ -278,6 +316,8 @@ def check(raw):
         hits(words, pool)
         if pool:
             soft[label] = pool
+    if ke_soft:
+        soft["量詞（看情境）"] = {KE_SOFT_LABEL: ke_soft}
     pool = {}
     for w, hint in POLYSEMY.items():
         for ln in lines_of(text, w):

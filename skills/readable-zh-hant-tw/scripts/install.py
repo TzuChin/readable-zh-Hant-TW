@@ -119,7 +119,7 @@ def build_rules():
     """從 SKILL.md 和 references 組出全域套用用的 output style 和 core.md。規則主要維護 SKILL.md，只在全域套用時用到的放 assets/global-extras.md。
 
     core.md（CLAUDE.md 匯入，subagent 和寫文件也讀得到）：開頭、Language、Scope、Writing style、校稿。
-    output style（主對話）：讀者怎麼讀、Rules、看不懂時重講、When to relax、送出前檢查。
+    output style（主對話）：讀者怎麼讀、Rules、看不懂時重講、怎麼畫圖、When to relax、送出前檢查。
     assets/global-extras.md 只在全域套用時用到：全域不受 skill 的 5,000 token 上限，放回完整的讀者描述和檢查清單。
     """
     head, sec = sections(SKILL_DIR / "SKILL.md")
@@ -132,14 +132,16 @@ def build_rules():
             + as_section(refs / "proofread.md", **{"Execute `python3 -I scripts/check_style.py <file>` with your shell tool; don't just read the script (the script path is relative to the skill folder)": f"Run `python3 -I {check} <file>`"}))
     style = ("---\n"
              f"name: {NAME}\n"
-             "description: 用台灣慣用的繁體中文回覆：先講結論、每次回覆都講進度、不寫 AI 套話。\n"
+             "description: 用台灣慣用的繁體中文回覆：先講結論、整則寫短、流程畫小圖、不寫 AI 套話。\n"
              "keep-coding-instructions: true\n"
              "---\n\n"
              "# Readable Taiwanese Chinese: conversation rules\n\n"
              "Language, scope, and writing style are in the readable-zh-hant-tw core that CLAUDE.md imports. "
              "Follow both; this file adds the rules for replies in conversation.\n\n"
-             + extras["How the reader reads"] + sec["Rules"] + as_section(refs / "re-pitch.md") + sec["When to relax"]
-             + extras["Checklist before sending"])
+             + extras["How the reader reads"] + sec["Rules"]
+             # 全域套用時兩份 reference 都直接接在後面，所以「見 references/diagram.md」改成「見下面」
+             + as_section(refs / "re-pitch.md", **{'"Diagrams" in `references/diagram.md`': '"Diagrams" below'})
+             + as_section(refs / "diagram.md") + sec["When to relax"] + extras["Checklist before sending"])
     return style.rstrip() + "\n", core.rstrip() + "\n"
 
 
