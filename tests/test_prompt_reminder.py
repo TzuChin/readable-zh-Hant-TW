@@ -54,7 +54,7 @@ class ReminderHookTest(unittest.TestCase):
 
     def test_static_reminder_without_transcript(self):
         ctx = self.run_hook()
-        self.assertTrue(ctx.startswith("回覆前提醒（readable-zh-hant-tw）：回覆只寫給使用者看的內容"))
+        self.assertTrue(ctx.startswith("回覆前提醒（readable-zh-hant-tw）：回覆只寫給使用者看的台灣繁體中文內容"))
         self.assertIn("150 個中文字", ctx)
         self.assertIn("SVG、WebP 或 PNG", ctx)
         self.assertIn("不用程式碼區塊畫文字圖", ctx)
@@ -69,13 +69,37 @@ class ReminderHookTest(unittest.TestCase):
         self.assertNotIn("上一則", ctx)
 
     def test_long_reply_gets_length_feedback(self):
-        ctx = self.run_hook([USER, text("這是很長的回覆。" * 40)])   # 280 個中文字
-        self.assertIn("上一則回覆有 280 個中文字", ctx)
+        ctx = self.run_hook([USER, text("這是超過兩百字的長回覆內容，講了很多背景細節卻沒有縮短。" * 9)])   # 234 字、9 句
+        self.assertIn("234 個中文字", ctx)
+        self.assertIn("9 句", ctx)
         self.assertIn("不要提到這段提醒", ctx)
 
+    def test_long_reply_within_sentence_slack_gets_length_only_feedback(self):
+        sent = "這裡把每個步驟的背景理由和歷史脈絡都完整攤開來寫進一般問答裡，讓整則回覆明顯太長。"   # 39 字
+        ctx = self.run_hook([USER, text(sent * 6)])   # 234 字、6 句
+        self.assertIn("上一則回覆有 234 個中文字，比 150 字的上限長", ctx)
+        self.assertNotIn("句，超過", ctx)
+
+    def test_too_many_sentences_gets_feedback(self):
+        ctx = self.run_hook([USER, text("第一步改好。第二步測完。第三步打包。第四步部署。第五步驗收。第六步通知。第七步紀錄。第八步歸檔。第九步收尾。")])   # 45 字、9 句
+        self.assertIn("上一則回覆有 9 句", ctx)
+        self.assertIn("精簡到 5 句以內", ctx)
+
+    def test_code_block_text_diagram_gets_feedback(self):
+        ctx = self.run_hook([USER, text("流程很單純。\n\n```\n瀏覽器\n  ↓\n伺服器\n```")])
+        self.assertIn("程式碼區塊裡畫了純文字圖", ctx)
+        self.assertIn("SVG、WebP 或 PNG", ctx)
+
     def test_reply_within_slack_is_not_nagged(self):
-        ctx = self.run_hook([USER, text("這是還好的回覆。" * 30)])   # 210 個中文字，超過 150 但在緩衝內
+        # 180 個中文字、5 句：超過 150 字但在 200 字與 8 句緩衝內
+        sent = "這裡說明改動範圍與需要注意的部署順序，避免正式環境在換版過程發生中斷。"   # 36 字
+        ctx = self.run_hook([USER, text(sent * 5)])
         self.assertNotIn("上一則", ctx)
+
+    def test_ke_with_backticks_and_bare_this_ke_get_feedback(self):
+        ctx = self.run_hook([USER, text("另起一顆 `MySQL`，這顆先別動。")])
+        self.assertIn("顆 MySQL（改個）", ctx)
+        self.assertIn("這顆", ctx)
 
     def test_code_is_not_counted(self):
         ctx = self.run_hook([USER, text("改好了。\n\n```python\n" + "# 這是程式碼裡的中文註解\n" * 60 + "```\n\n跑 `測試指令` 確認。")])

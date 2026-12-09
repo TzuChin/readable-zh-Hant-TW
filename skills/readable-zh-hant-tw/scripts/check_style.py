@@ -94,18 +94,26 @@ ODD_SOFT = ["出貨"]
 # 2026-12 用 10/27 起的對話紀錄量過：16,794 則助理文字裡「顆」出現 465 次（不算核心、CPU、星星），
 # 後面接的名詞前幾名是 commit 104 次、映像 54 次、資料庫（MySQL、DB）23 次、容器 6 次；接按鈕的 20 幾次是正常用法。
 # 原本只抓「那一顆」「這一顆」和四個寫死的詞，「兩顆 commit」「另起一顆 MySQL」都抓不到。
-_W = lambda words: r"(?<![A-Za-z])(?:" + words + r")(?![A-Za-z])"   # noqa: E731  英文詞前後不能再接英文字母，「PR」才不會比對到 product
-KE_OK = (r"按鈕|鈕|按鍵|核心|核|處理器|晶片|硬碟|電池|燈泡|燈|星(?!期)|球|螺絲|鏡頭|衛星|微粒|粒子|種子|子彈|炸彈|藥|蛋|牙|石頭|豆|糖|珠|鑽|蘋果|水果|愛心|"
+_W = lambda words: r"(?<![A-Za-z_-])(?:" + words + r")(?![A-Za-z_-])"   # noqa: E731  英文詞前後不能接英文字母或連字號，「PR」不比對 product，「api-button」不誤抓 api
+KE_OK = (r"按鈕|旋鈕|鈕|按鍵|核心|核|處理器|晶片|硬碟|電池|燈泡|燈|星(?!期)|球|螺絲|鏡頭|衛星|微粒|粒子|種子|子彈|炸彈|藥|丸|蛋|牙|石頭|豆|糖|珠|鑽|愛心|心(?!得)|淚|蘋果|水果|"
          + _W("v?CPUs?|GPUs?|SSD|HDD|LED"))
-KE_TAI = r"伺服器|主機|機器|虛擬機器?|電腦|" + _W("servers?|instances?|VMs?|nodes?")   # 這些改「台」
+KE_TAI = r"伺服器|主機|機器|虛擬機器?|電腦|" + _W("servers?|instances?|VMs?|nodes?|hosts?|machines?")   # 這些改「台」
 KE_GE = (r"映像檔?|鏡像|容器|資料庫|資料表|服務|分支|套件|函式|檔案|程式|腳本|測試|任務|排程|行程|執行緒|節點|叢集|模型|專案|版本|修正|改動|提交|"
-         + _W("commits?|PRs?|MRs?|issues?|branch(?:es)?|tags?|images?|containers?|pods?|DB|databases?|MySQL|MariaDB|PostgreSQL|Postgres|Redis|MongoDB|"
-              "SQLite|services?|APIs?|functions?|bugs?|sessions?|workers?|clusters?|jobs?|repos?|agents?|hooks?|WIP|patch(?:es)?|"
+         r"設定檔|設定|環境變數|變數|欄位|元件|模組|頁面|視窗|彈窗|分頁|請求|回應|事件|訊息|佇列|快取|索引|憑證|工單|規則|外掛|執行器|管線|資料夾|目錄|網站|表單|清單|卡片|需求|功能|端點|路由|標籤|"
+         + _W("commits?|PRs?|MRs?|issues?|branch(?:es)?|tags?|images?|containers?|pods?|DBs?|databases?|MySQL|MariaDB|PostgreSQL|Postgres|Redis|MongoDB|"
+              "SQLite|services?|APIs?|endpoints?|routes?|tables?|columns?|fields?|indexes?|indices|migrations?|tokens?|JWTs?|cookies?|caches?|queues?|"
+              "components?|modals?|tabs?|pages?|views?|configs?|envs?|webhooks?|middlewares?|workflows?|tickets?|cards?|scripts?|packages?|libs?|libraries|"
+              "modules?|skills?|prompts?|models?|schemas?|queries|requests?|responses?|events?|messages?|notifications?|alerts?|metrics?|logs?|charts?|"
+              "diagrams?|SVGs?|PNGs?|assets?|files?|folders?|dirs?|buckets?|volumes?|secrets?|keys?|certs?|crons?|daemons?|proxies|gateways?|routers?|"
+              "balancers?|clients?|apps?|sites?|functions?|bugs?|sessions?|workers?|clusters?|jobs?|repos?|agents?|hooks?|WIP|patch(?:es)?|"
               "releases?|builds?|pipelines?|runners?|process(?:es)?|threads?|replicas?|shards?"))   # 這些改「個」
-# 「顆」後面 10 個字以內、同一個子句裡最先出現的名詞決定算哪一種：「一顆大的主要按鈕」「一顆專用的 MySQL」「一顆 amd64 映像」
-KE_NEXT = re.compile(r"顆(?!粒)[^，。；：！？、\n（）()]{0,10}?(?:(?P<ok>" + KE_OK + r")|(?P<tai>" + KE_TAI + r")|(?P<ge>" + KE_GE + r"))", re.I)
-KE_ANY = re.compile(r"(?P<this>[這那]一)?顆(?!粒)")
+# 「顆」後面同一個子句裡最先出現的名詞決定算哪一種：「一顆大的主要按鈕」「一顆專用的 MySQL」「這顆 `portal-api` 容器」
+KE_NEXT = re.compile(r"顆(?!粒)[^，。；：！？、\n（）()]{0,30}?(?:(?P<ok>" + KE_OK + r")|(?P<tai>" + KE_TAI + r")|(?P<ge>" + KE_GE + r"))", re.I)
+KE_ANY = re.compile(r"(?P<this>[這那]一?)?顆(?!粒)")
 KE_SOFT_LABEL = "顆（數伺服器改「台」，數容器、commit 改「個」）"
+CODE_DIAGRAM_FENCE = re.compile(r"^[ \t]*```([A-Za-z0-9_-]*)[ \t]*\n(.*?)^[ \t]*```", re.M | re.S)
+BOX_DRAW = re.compile(r"[┌┐└┘├┤┬┴┼─│╭╮╯╰═║]")
+CJK_ARROW = re.compile(r"[一-鿿][^`\n]{0,20}[→←]|[→←][^`\n]{0,20}[一-鿿]")
 # 晶晶體：有常用中文說法的英文詞夾在中文句子裡（只報告，不擋）
 CHINGLISH = re.compile(r"[\u4e00-\u9fff]\s*(?:sync|case|confirm|check|follow|share|update|meeting|make sense|cover|handle|support|part|"
                        r"focus|schedule|plan)\s*(?:一下|[\u4e00-\u9fff])", re.I)
@@ -165,10 +173,14 @@ def strip_frontmatter(text):
     return text
 
 
-def clean(text):
+def clean(text, keep_inline_nouns=False):
     text = strip_frontmatter(text)
     text = CODE_FENCE.sub(keep_lines, text)
-    text = INLINE_CODE.sub("X", text)       # 識別字算一個字
+    if keep_inline_nouns:
+        # 檢查量詞「顆」時保留反引號裡的名詞（「另起一顆 `MySQL`」）；反引號裡面自己含「顆」的視為程式碼範例，照舊遮掉
+        text = INLINE_CODE.sub(lambda m: "X" if "顆" in m.group(0) else m.group(0)[1:-1], text)
+    else:
+        text = INLINE_CODE.sub("X", text)       # 識別字算一個字
     text = URL.sub("X", text)
     text = PATH.sub("X", text)
     text = BLOCKQUOTE.sub("", text)
@@ -176,6 +188,22 @@ def clean(text):
     text = HEADING_OR_TABLE.sub("", text)
     text = re.sub(r"<!--.*?-->", keep_lines, text, flags=re.S)
     return text
+
+
+def code_block_diagrams(raw):
+    """找出非引用的無語法／純文字程式碼區塊裡畫的純文字流程圖或框線圖，回傳起始行號清單。"""
+    text = BLOCKQUOTE.sub("", strip_frontmatter(raw))
+    hits = []
+    for m in CODE_DIAGRAM_FENCE.finditer(text):
+        lang = m.group(1).strip().lower()
+        if lang not in ("", "text", "txt", "plaintext", "ascii", "diagram"):
+            continue
+        body = m.group(2)
+        if ("↓" in body or "↑" in body
+                or len(BOX_DRAW.findall(body)) >= 2
+                or CJK_ARROW.search(body)):
+            hits.append(text.count("\n", 0, m.start()) + 1)
+    return hits
 
 
 def lines_of(text, needle):
@@ -293,7 +321,7 @@ def check(raw):
         hits(words, pool)
         if pool:
             hard[label] = pool
-    ke_hard, ke_soft = measure_word_ke(text)
+    ke_hard, ke_soft = measure_word_ke(clean(raw, keep_inline_nouns=True))
     if ke_hard:
         hard["量詞"] = ke_hard
 

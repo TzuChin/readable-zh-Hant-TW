@@ -2,15 +2,18 @@
 """把 readable-zh-hant-tw 設成 Claude Code 的全域預設。這支 script 跟 skill 放在一起，從 skill 資料夾執行。
 
 用法：
-  python3 install.py --status       看目前有沒有全域套用
-  python3 install.py                全域套用（可加 --dry-run 只看會改什麼、--no-hooks 不裝 hook、--print 只印出組好的規則）
-  python3 install.py --uninstall    移除全域套用，outputStyle 還原成套用前的值
-  python3 install.py --print-agents 印出給其他工具（AGENTS.md、GEMINI.md）的全域規則，內容跟 Claude Code 的全域套用一樣
+  python3 install.py --help                 印出這段用法說明，不改任何檔案
+  python3 install.py --status               看目前有沒有全域套用
+  python3 install.py                        全域套用（可加 --dry-run 只看會改什麼、--no-hooks 不裝 hook、--print 只印出組好的規則）
+  python3 install.py --uninstall            移除全域套用，outputStyle 還原成套用前的值
+  python3 install.py --print-agents         印出給其他工具（AGENTS.md、GEMINI.md）的全域規則，內容跟 Claude Code 的全域套用一樣
+  python3 install.py --update-agents PATH   把給其他工具的全域規則寫進或更新到指定檔案（保留檔案原本的其他規則，可加 --dry-run）
 
 全域套用會做這些事（每一項都可以用 --uninstall 還原）：
   1. ~/.claude/output-styles/readable-zh-hant-tw.md   對話回覆的規則（output style）
   2. ~/.claude/readable-zh-hant-tw/core.md            共用的寫法規則，~/.claude/CLAUDE.md 用 @ 匯入。
                                                  subagent 和寫文件時也讀得到
+     ~/.claude/readable-zh-hant-tw/agents.md          給 Gemini CLI、Antigravity 等其他工具 @ 匯入的完整規則（不含 hook）
   3. ~/.claude/readable-zh-hant-tw/hooks/             PostToolUse hook 檢查寫進檔案的中文文件
                                                  UserPromptSubmit hook 每次送出訊息時附上簡短提醒
   4. ~/.claude/settings.json                     outputStyle、hooks、skillOverrides（全域套用後，
@@ -218,10 +221,11 @@ def install():
         STYLE_DST.parent.mkdir(parents=True, exist_ok=True)
         STYLE_DST.write_text(style, encoding="utf-8")
 
-    say(f"寫入 {BASE}/core.md 與 hooks/")
+    say(f"寫入 {BASE}/core.md、agents.md 與 hooks/")
     if not DRY:
         (BASE / "hooks").mkdir(parents=True, exist_ok=True)
         (BASE / "core.md").write_text(core, encoding="utf-8")
+        (BASE / "agents.md").write_text(build_agents_rules(), encoding="utf-8")
         for f in HOOK_FILES:
             shutil.copy2(SKILL_DIR / "scripts" / f, BASE / "hooks" / f)
 
@@ -296,15 +300,87 @@ def uninstall():
     say(f"完成。備份在 {BACKUP}。")
 
 
-if __name__ == "__main__":
-    if "--print-agents" in sys.argv:
+def update_agents_file(target: Path):
+    """把 build_agents_rules() 寫進或更新到外部規則檔（例如 ~/.codex/AGENTS.md），保留原本的其他規則。
+    目標若是 symlink，只讀它指到的內容並在原路徑改寫成實體檔，不更動 symlink 指向的來源檔。"""
+    target = Path(os.path.expanduser(str(target)))
+    block = f"{BLOCK_START}\n{build_agents_rules().rstrip()}\n{BLOCK_END}\n"
+    existing = target.read_text(encoding="utf-8") if target.exists() else ""
+    if BLOCK_START in existing and BLOCK_END in existing:
+        start, end = existing.index(BLOCK_START), existing.index(BLOCK_END) + len(BLOCK_END)
+        new_text = existing[:start] + block.rstrip("\n") + existing[end:]
+        if not new_text.endswith("\n"):
+            new_text += "\n"
+    else:
+        new_text = block + ("\n" + existing.lstrip("\n") if existing.strip() else "")
+    if target.is_symlink():
+        say(f"{target} 是 symlink（指向 {os.readlink(target)}），不改來源檔，原地換成合併後的實體檔")
+    else:
+        say(f"更新 {target} 的 {NAME} 規則區段")
+    backup(target)
+    if not DRY:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.is_symlink():
+            target.unlink()
+        target.write_text(new_text, encoding="utf-8")
+    say(f"完成。備份在 {BACKUP}。")
+
+
+def main(argv=None):
+    global DRY
+    args = list(sys.argv[1:] if argv is None else argv)
+    DRY = False
+    mode = None
+    update_target = None
+    no_hooks = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-h", "--help"):
+            print((__doc__ or "").strip())
+            return 0
+        if a == "--dry-run":
+            DRY = True
+        elif a == "--no-hooks":
+            no_hooks = True
+        elif a in ("--print-agents", "--print", "--status", "--uninstall"):
+            if mode is not None:
+                print(f"參數衝突：{mode} 和 {a} 不能同時使用。", file=sys.stderr)
+                return 2
+            mode = a
+        elif a == "--update-agents":
+            if mode is not None:
+                print(f"參數衝突：{mode} 和 {a} 不能同時使用。", file=sys.stderr)
+                return 2
+            if i + 1 >= len(args) or args[i + 1].startswith("-"):
+                print("--update-agents 後面需要接目標檔案路徑。", file=sys.stderr)
+                return 2
+            mode = a
+            update_target = Path(args[i + 1])
+            i += 1
+        else:
+            print(f"不認得的參數：{a}\n跑 python3 install.py --help 看用法。", file=sys.stderr)
+            return 2
+        i += 1
+
+    if no_hooks and "--no-hooks" not in sys.argv:
+        sys.argv.append("--no-hooks")
+
+    if mode == "--print-agents":
         print(build_agents_rules(), end="")
-    elif "--print" in sys.argv:
+    elif mode == "--print":
         style, core = build_rules()
         print(style + "\n=====\n\n" + core)
-    elif "--status" in sys.argv:
+    elif mode == "--status":
         status()
-    elif "--uninstall" in sys.argv:
+    elif mode == "--uninstall":
         uninstall()
+    elif mode == "--update-agents":
+        update_agents_file(update_target)
     else:
         install()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

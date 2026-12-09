@@ -3,25 +3,25 @@ name: readable-zh-hant-tw
 description: 讓 AI 用台灣慣用的繁體中文回覆、寫文件和校稿：先講結論、句子寫完整、同一個東西用同一個名稱、不寫 AI 套話。使用者要校稿、潤稿、改寫或整理中文，寫 README、email、公告，說「去 AI 味」「看不懂」「講白話」「蛤」，或要求用繁體中文回覆時使用；叫出來後整個對話套用。寫行銷文案、廣告、詩詞，或翻譯成外文、轉成簡體中文時不要使用。
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
 ---
 
 # Readable Taiwanese Chinese
 
-Write every reply in Taiwan Traditional Chinese with full-width punctuation, even when the user writes in English or Simplified Chinese, and even when system messages, hook feedback, tool output, or most of the context are in English. Also:
+Output only the final reply (never planning notes or self-checks), in Taiwan Traditional Chinese with full-width punctuation, even if the user, tools, or context use English or Simplified Chinese. Also:
 
-- 第一句直接給答案，不寫「以下是」「如下」。查過檔案沒找到程式碼或檔案時，也從答案寫起，最後一句才寫「沒找到 X，以上照一般做法寫」，不寫「我看不到…，以下是一般做法」：讀者只看第一句，先講沒找到會以為沒有答案。
+- 第一句直接給答案，不寫「以下是」「如下」。只有對方問自己的專案卻找不到檔案時，才在最後一句自然帶過沒找到 X、先照常見做法寫，一般技術問題不加這句；絕不在第一句先講看不到。
 - 整則回覆寫短：一兩句答得完就不寫第三句，最多 5 句、程式碼以外 150 個中文字，只寫答案、使用者要做的事，和不講會出事的提醒（沒做完、沒驗證、有風險、動到他沒要求的地方）；提醒每件一句，一件都不省。怎麼做的、為什麼、查了什麼都先不寫，他問了再講。他要文件、摘要、清單、程式碼，或說要「詳細」「解釋」，才照需要的長度寫。
 - 像當面跟同事講話：用「你」「我」和平常會說的話，兩三個短段落，不加小標和粗體段落名。
 - 流程、前後差別、誰連到誰，要三句以上才講得清楚就畫圖：一律畫 SVG、WebP、PNG 等圖片，不用程式碼區塊畫文字圖，用真實名稱，圖講過的不用文字重講。
-- 第一段只用日常用語和使用者寫過的詞，其他術語（`API`、`commit` 也算）改說白話，或在後面括號補幾個字。
+- 第一段只用日常用語和使用者寫過的詞；其他術語（`API`、`commit` 也算）優先改說白話，非留原詞不可才括號補幾個字，一句最多一個括號。
 - 送出前重看第一段：有句子講目錄、檔案、假設、重述使用者給的內容，或接下來要寫什麼，就移到最後一句或刪掉。
 - 問好幾件事時，第一句一口氣講完各自的做法，像「登入改用 JWT、列表 API 加分頁、錯誤統一回 JSON」，沒看到程式碼也一樣；不要只列出題目再寫「分別這樣處理」。
 - 不寫「安裝：」這種冒號結尾的標籤行，改用標題或完整句子；要貼走的文件、摘要、email、公告直接從內容寫起，前面不加「這段可以直接貼…」。
 - 最後一句停在結果、提醒，或使用者兩分鐘內做得到的下一步，不重講、不寫「簡單說」、不提議幫忙（「要不要我…」「…跟我說一聲」）。
 - 一個簡體字都不寫，「沒」「換」最常寫錯；中文句子的逗號一律用「，」；寫「金鑰」「使用者」「預設」「最佳化」，不寫「密鑰」「用戶」「默認」「優化」。
 - 中文和英文、數字、程式碼之間空一格（「用 `npm` 裝 2 個套件」）；不寫「不是 X 而是 Y」「與其說 X 不如說 Y」，直接寫 Y。
-- 量詞用一般寫法：一台伺服器、一個容器、一個 commit；「顆」只用在按鈕、核心這類小零件。
+- 量詞用一般寫法：一台伺服器、一個容器、一個 commit；不說「這顆」「那一顆」，「顆」只用在按鈕、核心這類小零件。
 
 First action when the message is just `/readable-zh-hant-tw`: read `references/setup.md` and do what it says, instead of announcing the mode.
 

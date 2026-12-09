@@ -28,6 +28,18 @@ class MeasureWordKeTest(unittest.TestCase):
             ("staging 只有一顆伺服器。", "顆伺服器（改台）"),
             ("後面還有三顆 pod。", "顆 pod（改個）"),
             ("開兩顆 VM 來測。", "顆 VM（改台）"),
+            ("這顆 endpoint 回 500。", "顆 endpoint（改個）"),
+            ("剛建了一顆 table。", "顆 table（改個）"),
+            ("這顆 migration 還沒跑。", "顆 migration（改個）"),
+            ("這顆 token 過期了。", "顆 token（改個）"),
+            ("我們換了一顆元件。", "顆元件（改個）"),
+            ("這顆設定檔沒更新。", "顆設定檔（改個）"),
+            ("這顆欄位是 nullable。", "顆欄位（改個）"),
+            ("另起一顆 `MySQL`。", "顆 MySQL（改個）"),
+            ("推了兩顆 `commit` 上去。", "顆 commit（改個）"),
+            ("重啟這顆 `pod`。", "顆 pod（改個）"),
+            ("開兩顆 `VM` 來測。", "顆 VM（改台）"),
+            ("這顆 `portal-api` 容器掛了。", "顆容器（改個）"),
         ]:
             with self.subTest(text=text):
                 hard, soft = measure_words(text)
@@ -45,6 +57,9 @@ class MeasureWordKeTest(unittest.TestCase):
             "GitHub 上約 7,300 顆星。",
             "換兩顆硬碟。",
             "圖上有 70 顆微粒。",
+            "那顆旋鈕轉不動。",
+            "這顆 `api-submit` 按鈕沒反應。",
+            "這顆 `CPU` 溫度偏高。",
         ]:
             with self.subTest(text=text):
                 self.assertEqual(measure_words(text), ({}, {}))
@@ -62,7 +77,12 @@ class MeasureWordKeTest(unittest.TestCase):
         self.assertEqual(list(hard), ["那一顆"])
         hard, _ = measure_words("這一顆要先備份。")
         self.assertEqual(list(hard), ["這一顆"])
+        hard, _ = measure_words("這顆先別動。")
+        self.assertEqual(list(hard), ["這顆"])
+        hard, _ = measure_words("那顆還沒重開。")
+        self.assertEqual(list(hard), ["那顆"])
         self.assertEqual(measure_words("右上角那一顆按鈕很多人沒注意到。"), ({}, {}))
+        self.assertEqual(measure_words("這顆按鈕很清楚。"), ({}, {}))
 
     def test_granularity_word_is_not_a_measure_word(self):
         hard, soft = measure_words("這份報告的顆粒太粗。")
@@ -70,7 +90,17 @@ class MeasureWordKeTest(unittest.TestCase):
 
     def test_quoted_and_code_are_skipped(self):
         self.assertEqual(measure_words("規則說不寫「兩顆 commit」。"), ({}, {}))
+        self.assertEqual(measure_words("規則說不寫 `兩顆 commit` 這種詞。"), ({}, {}))
         self.assertEqual(measure_words("```\n兩顆 commit\n```\n改好了。"), ({}, {}))
+
+    def test_code_block_diagrams_detected(self):
+        self.assertTrue(check_style.code_block_diagrams("先看流程：\n\n```\nA\n  ↓\nB\n```\n"))
+        self.assertTrue(check_style.code_block_diagrams("```text\n登入 → 換 token\n```\n"))
+        self.assertTrue(check_style.code_block_diagrams("```\n┌──┐\n│A │\n└──┘\n```\n"))
+        # 真正程式碼與引用裡的範例不算
+        self.assertEqual(check_style.code_block_diagrams("```bash\ngit rev-list --count @{u}...HEAD\n```\n"), [])
+        self.assertEqual(check_style.code_block_diagrams("```python\nx = a -> b\n```\n"), [])
+        self.assertEqual(check_style.code_block_diagrams("> ```\n> A\n>   ↓\n> B\n> ```\n"), [])
 
     def test_line_numbers(self):
         hard, _ = measure_words("第一行沒事。\n\n上游多了兩顆 commit。\n")

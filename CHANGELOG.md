@@ -1,5 +1,25 @@
 # 更新紀錄
 
+## 1.5.1
+
+- 圖解規則改為一律畫 SVG、WebP、PNG 等圖片，停用程式碼區塊畫純文字或 ASCII 圖。`references/diagram.md` 改寫成圖片優先與設計規範，沒有要求時不用 Mermaid。環境真的無法顯示或附圖片時，改用簡短白話或 4 列內表格。`SKILL.md`、`re-pitch.md`、`global-extras.md`、`prompt_reminder_hook.py`、`openai.yaml`、`README.md` 與 `docs/images/how-it-works.svg` 一併更新。
+- 修正 `check_style.py` 的量詞「顆」檢查盲點：
+  - 原本 `clean()` 會先把行內程式碼換成 `X`，讓「另起一顆 \`MySQL\`」「推了兩顆 \`commit\`」降成 soft。現在檢查量詞時保留反引號內不含「顆」的名詞，反引號內含「顆」的範例照舊略過。
+  - `KE_ANY` 補上省略「一」的「這顆」「那顆」。`KE_GE` 補齊 `endpoint`、`table`、`migration`、`token`、元件、設定檔、欄位等常見名詞。`_W` 改避開連字號以免誤抓 `api-button` 這類識別字，`KE_OK` 補「旋鈕」「淚」「丸」。
+  - 新增 `code_block_diagrams()`，抓非引用的無語法或純文字程式碼區塊裡的箭頭與框線文字圖。
+- 強化 `prompt_reminder_hook.py`：字數提醒門檻從 250 字降到 200 字，超過 8 句也會提醒縮到 5 句內。另外新增檢查上一則有沒有在程式碼區塊裡畫文字圖。
+- 微調 `SKILL.md` 與 `assets/global-extras.md` 口吻與防漏：開頭明確要求只輸出最終中文回覆，不漏出英文規劃或自檢。「沒找到檔案」只在對方問自己專案時自然帶過，一般技術問題不加免責句。第一段限制一句最多一個括號說明，量詞條列明寫不說「這顆」「那一顆」。`SKILL.md` 比 1.5.0 少 44 個字元、16 個位元組，維持在 5,000 token 內。
+- 修正 `install.py` 的 CLI 防呆與多工具全域同步：
+  - 補上 `--help`／`-h` 印出用法後結束。不認得的參數回傳狀態碼 2 並印錯誤訊息，不再誤裝覆蓋本機設定。
+  - 執行安裝時一併產出 `~/.claude/readable-zh-hant-tw/agents.md`（內容與 `--print-agents` 相同），方便 Gemini CLI、Antigravity 用 `@` 匯入完整規則。
+  - 新增 `--update-agents PATH`，在既有規則檔（例如 `~/.codex/AGENTS.md`）更新或插入管理區塊，保留其他規則且不更動 symlink 指向的來源檔。
+- 單元測試從 29 條補到 38 條（`tests/test_check_style.py`、`tests/test_prompt_reminder.py`、`tests/test_install.py`），全部通過。
+- 實機評測（2026-12-09）：用 `agy` 跑 `gemini-4-neon-high`，直接讀本機 `~/.gemini/GEMINI.md` 匯入的 `agents.md`。題目含 15 題短答題、重開主機、英文提問與翻譯負例共 18 題（紀錄在 `readable-zh-tw-eval/runs/real-e2e-v151-gemini-20261209.log`）。
+  - 核心 17 題全在 150 字與 5 句內（中位數 108 字、5 句）。小標、程式碼文字圖、hard 違規與制式免責句都是 0 則。
+  - 2 題流程題（`flow-payment`、`flow-deploy`）都主動產出 SVG 圖片並嵌入回覆，未污染工作目錄。
+  - 2 題已含「顆」的接續題寫出用錯的「顆」都是 0 次；3 題回報題都留住全部必要提醒（`report-disk` 用白話寫「沒設自動清理紀錄檔」代替 `logrotate`）。`qa-staging-restart` 有先提醒確認同事與背景工作。翻譯負例只回英文譯文，沒有過度觸發。
+  - Claude 模型（sonnet、opus、Fable）的 1.5.1 重測因帳號 5 小時用量上限尚未重跑。
+
 ## 1.5.0
 
 - 整則回覆寫短：一兩句答得完就不寫第三句，最多 5 句、程式碼以外 150 個中文字。只寫答案、使用者要做的事，和不講會出事的提醒（沒做完、沒驗證、有風險、動到他沒要求的地方）；提醒每件一句，一件都不省。怎麼做的、為什麼、查了什麼都先不寫，使用者問了再講。他要文件、摘要、清單、程式碼，或說要「詳細」「解釋」，才照需要的長度寫。

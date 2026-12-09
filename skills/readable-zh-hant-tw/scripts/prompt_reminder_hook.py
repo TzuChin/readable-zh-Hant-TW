@@ -13,18 +13,20 @@ import re
 import sys
 
 NAME = "readable-zh-hant-tw"
-REMINDER = ("回覆前提醒（readable-zh-hant-tw）：回覆只寫給使用者看的內容，不把規劃、規則或自我檢查寫進去。"
-            "用台灣繁體中文回答，使用者用簡體或英文也一樣。"
+REMINDER = ("回覆前提醒（readable-zh-hant-tw）：回覆只寫給使用者看的台灣繁體中文內容，不把思考、規劃、規則或自我檢查寫進去，"
+            "使用者用簡體或英文也一樣。"
             "整則回覆寫短：程式碼以外 150 個中文字內、最多 5 句，只寫答案、使用者要做的事、不講會出事的提醒（一件都不省），"
             "像當面跟同事講話，不加小標；他要文件、摘要、清單、程式碼或說要詳細，才寫長和分小標。"
             "流程要三句以上才講得清楚就畫 SVG、WebP 或 PNG 圖，不用程式碼區塊畫文字圖。"
-            "第一段只寫答案或做法，不重述使用者給的內容；整篇不寫「以下」「如下」「下面」。"
-            "沒找到或看不到程式碼時，只在最後一句寫「沒找到 X，以上照一般做法寫」。結尾不提議幫忙。"
+            "第一段只寫答案或做法，不重述使用者給的內容；能說白話就不加括號，一句最多一個括號；整篇不寫「以下」「如下」「下面」。"
+            "只有對方問自己的專案卻找不到檔案時，才在最後一句自然帶過，一般技術問題不加免責句。結尾不提議幫忙。"
             "中文和英文、數字、程式碼之間空一格；每項一句的清單不加粗體標籤；"
-            "寫「登出」「金鑰」「表示式」「虛擬機器」「一個 commit」「一台伺服器」，不寫「註銷」「密鑰」「表達式」「虛擬機」。")
+            "寫「登出」「金鑰」「表示式」「虛擬機器」「一個 commit」「一台伺服器」，不寫「註銷」「密鑰」「表達式」「虛擬機」「這顆」「那一顆」。")
 
-MAX_ZH = 150      # 規則寫的上限
-NAG_ZH = 250      # 超過這個數才多提醒一句：清單、必要的提醒會讓回覆稍微超過上限，留一點緩衝
+MAX_ZH = 150      # 規則寫的字數上限
+NAG_ZH = 200      # 超過這個數才多提醒一句：清單、必要的提醒會讓回覆稍微超過上限，留一點緩衝
+MAX_SENTS = 5     # 規則寫的句數上限
+NAG_SENTS = 8     # 超過這個數才多提醒一句：回報加幾條提醒會略超 5 句，留一點緩衝
 TAIL = 512 * 1024   # 只讀對話紀錄最後這一段，紀錄可能有幾百 MB
 WORD_LABELS = ("量詞", "中國用語", "黑話")   # check_style 的 hard 裡，只回報用詞這幾類：幾乎不會誤判，改法也明確
 MAX_WORDS = 4
@@ -76,20 +78,33 @@ def zh_len(text):
 
 
 def feedback(reply):
-    """上一則回覆太長或用詞不合規則時，多加的那一句；沒有問題就回傳空字串。"""
+    """上一則回覆太長、超句、用程式碼區塊畫文字圖，或用詞不合規則時，多加的那幾句；沒有問題就回傳空字串。"""
     if not reply:
         return ""
     parts = []
     n = zh_len(reply)
-    if n > NAG_ZH:
-        parts.append(f"上一則回覆有 {n} 個中文字，比 {MAX_ZH} 字的上限長：這一則除非使用者要的是文件、摘要、清單、程式碼或詳細解釋，"
-                     "只寫答案、要做的事和不講會出事的提醒。")
+    sents = 0
+    hard = {}
+    has_code_diagram = False
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import check_style
+        sents = len(check_style.sentences(check_style.clean(reply)))
         hard = check_style.check(reply)["hard"]
+        has_code_diagram = bool(check_style.code_block_diagrams(reply))
     except Exception:   # 檢查程式壞掉時，照樣送出基本的提醒
-        hard = {}
+        pass
+    if n > NAG_ZH and sents > NAG_SENTS:
+        parts.append(f"上一則回覆有 {n} 個中文字、{sents} 句，超過 {MAX_ZH} 字、{MAX_SENTS} 句的上限：這一則除非使用者要的是文件、摘要、清單、程式碼或詳細解釋，"
+                     "只寫答案、要做的事和不講會出事的提醒。")
+    elif n > NAG_ZH:
+        parts.append(f"上一則回覆有 {n} 個中文字，比 {MAX_ZH} 字的上限長：這一則除非使用者要的是文件、摘要、清單、程式碼或詳細解釋，"
+                     "只寫答案、要做的事和不講會出事的提醒。")
+    elif sents > NAG_SENTS:
+        parts.append(f"上一則回覆有 {sents} 句，比 {MAX_SENTS} 句的上限多：這一則除非使用者要的是文件、摘要、清單、程式碼或詳細解釋，"
+                     f"精簡到 {MAX_SENTS} 句以內。")
+    if has_code_diagram:
+        parts.append("上一則回覆在程式碼區塊裡畫了純文字圖，這一則改畫 SVG、WebP 或 PNG 圖片，不用程式碼區塊畫文字圖。")
     words = [w for label in WORD_LABELS for w in hard.get(label, {})][:MAX_WORDS]
     if words:
         parts.append("上一則回覆寫了" + "、".join(f"「{w}」" for w in words) + "，這一則起改掉。")

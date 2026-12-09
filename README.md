@@ -187,7 +187,7 @@ hard=9 soft=5 fail=True
 
 全域套用時會一起裝兩個 hook，在 Claude Code 裡自動跑 Python 程式。它們不會連網路，也不會刪檔或改設定：
 
-回覆前提醒：你每次送出訊息時，附一段簡短提醒給 Claude，列出最常沒做到的幾條規則。上一則回覆超過 250 個中文字，或寫了「兩顆 commit」、大陸用語、黑話時，提醒會多一句，請 Claude 這一則改掉。它要知道上一則寫了什麼，所以會讀這個對話存在本機的紀錄檔，只讀最後 512 KB。提醒只給 Claude 看，不會出現在對話畫面上。
+回覆前提醒：你每次送出訊息時，附一段簡短提醒給 Claude，列出最常沒做到的幾條規則。上一則超過 200 字或 8 句、在程式碼區塊畫文字圖，或寫了「兩顆 commit」「這顆」、大陸用語、黑話，提醒就會多一句請它改掉。它會讀本機對話紀錄檔的最後 512 KB。提醒只給 Claude 看，不會出現在畫面上。
 
 文件檢查：Claude 寫完或改完 `.md`、`.mdx`、`.markdown`、`.txt` 這類有中文的檔案，就檢查整份檔案。抓到同樣的問題會附上行號請 Claude 修，不會擋住 Claude 繼續做事。
 
@@ -207,13 +207,22 @@ hard=9 soft=5 fail=True
 
 ## 其他工具的全域套用
 
-Codex、Gemini CLI、Antigravity 這類工具沒有 output style 和 hook。要讓規則在每個對話都生效，先產生一份規則檔：
+Codex、Gemini CLI、Antigravity 這類工具沒有 output style 和 hook。要讓規則在每個對話都生效，可以用下面三種方式：
+
+1. 直接匯入：跑過 `install.py` 後，會在 `~/.claude/readable-zh-hant-tw/agents.md` 產出一份完整規則檔，讓 `~/.gemini/GEMINI.md` 直接 `@` 匯入。
+2. 寫進既有規則檔：用 `--update-agents` 把規則寫進既有檔案（例如 `~/.codex/AGENTS.md`）。其他規則會留著，也不改 symlink 來源檔：
+
+```bash
+python3 skills/readable-zh-hant-tw/scripts/install.py --update-agents ~/.codex/AGENTS.md
+```
+
+3. 另存新檔：印出完整規則檔放到專案根目錄：
 
 ```bash
 python3 skills/readable-zh-hant-tw/scripts/install.py --print-agents > AGENTS.md
 ```
 
-把 `AGENTS.md` 放在專案根目錄，或把內容貼進工具的全域規則檔（例如 `~/.gemini/GEMINI.md`）。內容跟 Claude Code 的全域套用一樣，只拿掉 hook 這類 Claude Code 才有的部分。
+內容跟 Claude Code 的全域套用一樣，只拿掉 hook 這類 Claude Code 才有的部分。`install.py --help` 可以看所有參數。
 
 ## 限制
 
@@ -244,7 +253,9 @@ Fable 5.2 是定版後補測的，只完整跑了 1.5.0。48 則回覆的中位�
 
 原本的 18 題在套用到所有對話的用法各跑 3 輪。sonnet 平均 98.26，1.4.0 是 97.79；opus 平均 97.79，1.4.0 是 97.87。每輪的回覆總字數是 1.4.0 的 58% 和 60%。opus 被扣分的項目裡，有 3 則是進度小圖裡的「✓」被當成 emoji，這 3 則不算的話是 98.26。
 
-這 3 輪是定版前一版跑的；定版只多改了粗體標籤的例子等幾處，改到的 5 題另外重跑了 3 輪。自己叫出來的用法只抽 7 題跑 1 輪，兩個模型都是 98.73。讓 AI 自己叫出來的用法和 Gemini 的模型，這一版沒有重測。
+這 3 輪是定版前一版跑的；定版只多改了粗體標籤的例子等幾處，改到的 5 題另外重跑了 3 輪。自己叫出來的用法只抽 7 題跑 1 輪，兩個模型都是 98.73。讓 AI 自己叫出來的用法，這一版沒有重測。
+
+1.5.1 改為一律畫 SVG、WebP、PNG 等圖片，並補齊量詞檢查反引號盲點、句數提醒與 `install.py` 防呆。用 `gemini-4-neon-high` 載入本機 `agents.md` 實測 18 題（15 題短答題加上重開主機、英文提問與翻譯負例）。核心 17 題全在 150 字與 5 句內（中位數 108 字、5 句），0 小標、0 程式碼文字圖、0 處 hard 違規與制式免責句。2 題流程題都主動產出並嵌入 SVG，接續題「顆」0 次，翻譯負例未誤觸發。Claude 模型因當日 5 小時用量上限，1.5.1 尚未重跑。
 
 ## 致謝
 
