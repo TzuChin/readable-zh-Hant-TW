@@ -132,7 +132,7 @@ def build_rules():
             + as_section(refs / "proofread.md", **{"Execute `python3 -I scripts/check_style.py <file>` with your shell tool; don't just read the script (the script path is relative to the skill folder)": f"Run `python3 -I {check} <file>`"}))
     style = ("---\n"
              f"name: {NAME}\n"
-             "description: 用台灣慣用的繁體中文回覆：先講結論、整則寫短、流程畫小圖、不寫 AI 套話。\n"
+             "description: 用台灣慣用的繁體中文回覆：先講結論、整則寫短、流程畫圖片圖解、不寫 AI 套話。\n"
              "keep-coding-instructions: true\n"
              "---\n\n"
              "# Readable Taiwanese Chinese: conversation rules\n\n"

@@ -56,6 +56,8 @@ class ReminderHookTest(unittest.TestCase):
         ctx = self.run_hook()
         self.assertTrue(ctx.startswith("回覆前提醒（readable-zh-hant-tw）：回覆只寫給使用者看的內容"))
         self.assertIn("150 個中文字", ctx)
+        self.assertIn("SVG、WebP 或 PNG", ctx)
+        self.assertIn("不用程式碼區塊畫文字圖", ctx)
         self.assertNotIn("上一則", ctx)
 
     def test_missing_transcript_file_is_ignored(self):

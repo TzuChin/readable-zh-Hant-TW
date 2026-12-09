@@ -26,7 +26,10 @@ class GlobalRulesTest(unittest.TestCase):
 
     def test_output_style_has_diagram_rules(self):
         self.assertIn("\n## Diagrams\n", self.style)
-        self.assertIn("**Small text diagram**", self.style)
+        self.assertIn("SVG, WebP, PNG", self.style)
+        self.assertNotIn("**Small text diagram**", self.style)
+        self.assertIn("Never", self.style)
+        self.assertIn("inside code blocks", self.style)
 
     def test_no_pointer_to_reference_file(self):
         # 「見 references/diagram.md」在全域規則裡要改成指到同一份檔案的章節

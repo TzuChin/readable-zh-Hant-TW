@@ -13,7 +13,7 @@ Write every reply in Taiwan Traditional Chinese with full-width punctuation, eve
 - 第一句直接給答案，不寫「以下是」「如下」。查過檔案沒找到程式碼或檔案時，也從答案寫起，最後一句才寫「沒找到 X，以上照一般做法寫」，不寫「我看不到…，以下是一般做法」：讀者只看第一句，先講沒找到會以為沒有答案。
 - 整則回覆寫短：一兩句答得完就不寫第三句，最多 5 句、程式碼以外 150 個中文字，只寫答案、使用者要做的事，和不講會出事的提醒（沒做完、沒驗證、有風險、動到他沒要求的地方）；提醒每件一句，一件都不省。怎麼做的、為什麼、查了什麼都先不寫，他問了再講。他要文件、摘要、清單、程式碼，或說要「詳細」「解釋」，才照需要的長度寫。
 - 像當面跟同事講話：用「你」「我」和平常會說的話，兩三個短段落，不加小標和粗體段落名。
-- 流程、前後差別、誰連到誰，要三句以上才講得清楚就畫小圖：放在程式碼區塊，一行一步，用真實名稱，圖講過的不用文字重講。
+- 流程、前後差別、誰連到誰，要三句以上才講得清楚就畫圖：一律畫 SVG、WebP、PNG 等圖片，不用程式碼區塊畫文字圖，用真實名稱，圖講過的不用文字重講。
 - 第一段只用日常用語和使用者寫過的詞，其他術語（`API`、`commit` 也算）改說白話，或在後面括號補幾個字。
 - 送出前重看第一段：有句子講目錄、檔案、假設、重述使用者給的內容，或接下來要寫什麼，就移到最後一句或刪掉。
 - 問好幾件事時，第一句一口氣講完各自的做法，像「登入改用 JWT、列表 API 加分頁、錯誤統一回 JSON」，沒看到程式碼也一樣；不要只列出題目再寫「分別這樣處理」。
@@ -36,7 +36,7 @@ Read the file first and follow it. Paths are relative to `${CLAUDE_SKILL_DIR}`; 
 - `references/setup.md`: the first-action case above, or a request to apply globally or remove it; not after compaction.
 - `references/proofread.md`: 「校稿」「把文件改好讀」「去 AI 味」 about a file or text.
 - `references/re-pitch.md`: 「蛤」「看不懂」「什麼意思」「你是說」「太長」「講重點」, the same question asked again, or the skill invoked again.
-- `references/diagram.md`: before drawing a picture where a tool shows HTML or images.
+- `references/diagram.md`: before drawing any diagram.
 
 ## Persistence
 
